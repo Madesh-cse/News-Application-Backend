@@ -45,6 +45,21 @@ interface ArticleDiscoveryFilters{
     limit: number;
 }
 
+interface RegionalNewsFilters {
+    topic?: 
+        | "politics"
+        | "government"
+        | "crime"
+        | "education"
+        | "business"
+        | "infrastructure"
+        | "other";
+    language?: "en" | "ta";
+    sort?: "latest" | "importance";
+    page: number;
+    limit: number;
+}
+
 // Guard the content for the Guest
 const getArticlePreview = ( content: string | null | undefined): string  | null =>{
     if(!content){
@@ -540,6 +555,54 @@ class ArticleService{
 
     const totalPages = Math.ceil(totalArticles / limit);
 
+    return {
+        articles,
+        pagination: {
+            totalArticles,
+            currentPage: page,
+            limit,
+            totalPages,
+            hasNextPage: page < totalPages,
+            hasPreviousPage: page > 1,
+        },
+    };
+}
+
+// Get curated Tamil Nadu regional news
+async getTamilNaduNews(filters: RegionalNewsFilters) {
+    const {topic,language,sort = "latest",page,limit,} = filters;
+    // Base query: published, curated, non-deleted and non-expired
+    const query: Record<string, any> = {
+        region: "tamil-nadu",
+        status: "published",
+        isDeleted: { $ne: true },
+        isCurated: true,
+        $and: [getNotExpiredFilter()],
+    };
+    if (topic) {
+        query.regionalTopic = topic;
+    }
+    if (language) {
+        query.language = language;
+    }
+    const skip = (page - 1) * limit;
+
+    const sortOptions: Record<string, 1 | -1> =  sort === "importance" ? { importanceScore: -1, publishedAt: -1 }
+            : { publishedAt: -1 };
+
+    // Fetch articles and total count
+    const [articles, totalArticles] = await Promise.all([
+        ArticleModel.find(query)
+            .populate("category", "name slug")
+            .populate("source", "name websiteUrl")
+            .select("-content")
+            .sort({ ...sortOptions, _id: -1 })
+            .skip(skip)
+            .limit(limit),
+
+        ArticleModel.countDocuments(query),
+    ]);
+    const totalPages = Math.ceil(totalArticles / limit);
     return {
         articles,
         pagination: {

@@ -24,6 +24,17 @@ const startServer = async (): Promise<void> => {
 
       // Start automatic news synchronization
       newsSchedulerService.startScheduler();
+      void(async ()=>{
+        try{
+          console.log("[News Scheduler] Running initial news synchronization");
+          await newsSchedulerService.syncAllCategory();
+          await newsSchedulerService.syncTamilNaduNews();
+          console.log("[News Scheduler] Initial synchronization finished");
+        }
+        catch(error){
+          console.error("[News Scheduler] Initial synchronization failed:",error);
+        }
+      })()
     });
   } catch (error: unknown) {
     console.error("Server startup failed:", error);

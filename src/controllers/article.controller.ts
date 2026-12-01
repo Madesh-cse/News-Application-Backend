@@ -179,3 +179,25 @@ export const getFeaturedArticles = async (req: Request,res: Response,next: NextF
             next(err)
         }
     }
+
+// Tamil Nadu Regional News
+export const getTamilNaduNews = async (req: Request,res: Response, next: NextFunction) => {
+    try {
+        const { topic, language, sort, page, limit } =  res.locals.validatedQuery;
+        const result = await articleService.getTamilNaduNews({
+            topic,
+            language,
+            sort,
+            page,
+            limit,
+        });
+        return res.status(200).json({
+            success: true,
+            count: result.articles.length,
+            data: result.articles,
+            pagination: result.pagination,
+        });
+    } catch (err: any) {
+        next(err);
+    }
+};
