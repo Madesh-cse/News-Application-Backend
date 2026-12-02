@@ -568,6 +568,55 @@ class ArticleService{
     };
 }
 
+// Retrivel search article from the Database
+async getSearchArticles(query: string, limit: number =  5){
+    const searchTerm = query.trim();
+    if(!searchTerm){
+        return [];
+    }
+    const safelimit = Math.min(Math.max(Math.trunc(limit),1),10);
+    const articles = await ArticleModel.find({
+        $text: { 
+            $search: searchTerm,
+        },
+        status: "published",
+        isDeleted: { $ne: true },
+        content: { $type: "string" },
+        $expr:{
+            $gte:[
+                {
+                    $strLenCP:{
+                        $ifNull: ["$content", ""],
+                    },
+                },
+                50,
+            ],
+        },
+         $and: [getNotExpiredFilter()],
+    })
+    .select({
+        title: 1,
+        content: 1,
+        slug: 1,
+        publishedAt: 1,
+        score: { $meta: "textScore" },
+    })
+    .sort({
+        score: { $meta: "textScore" },
+         publishedAt: -1,
+    })
+    .limit(safelimit)
+    .lean()
+     // Convert MongoDB documents into the FastAPI request format
+       return articles.map((article) => ({
+            article_id: article._id.toString(),
+            title: article.title,
+            content: article.content ?? "",
+            slug: article.slug,
+            published_at: article.publishedAt ?? null,
+      }));
+}
+
 // Get curated Tamil Nadu regional news
 async getTamilNaduNews(filters: RegionalNewsFilters) {
     const {topic,language,sort = "latest",page,limit,} = filters;
