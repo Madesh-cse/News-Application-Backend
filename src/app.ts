@@ -11,6 +11,7 @@ import sourceRoutes from "./routes/source.routes.js";
 import readingHistoryRoutes from "./routes/reading-history.routes.js";
 import aiRoutes from "./routes/ai.routes.js";
 import researchRoutes from "./routes/research.routes.js";
+import userTopicRoutes from "./routes/userTopic.routes.js";
 
 const  app = express()
 
@@ -27,6 +28,7 @@ app.use("/api/v1/sources", sourceRoutes);
 app.use("/api/v1/reading-history", readingHistoryRoutes);
 app.use("/api/v1/ai", aiRoutes);
 app.use("/api/v1/research", researchRoutes);
+app.use("/api/v1/user-topics", userTopicRoutes);
 app.use("/api/v1/test", testRoutes);
 
 // create a Health check endpoint

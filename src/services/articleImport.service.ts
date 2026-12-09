@@ -143,7 +143,7 @@ class ArticleImportService {
       };
     }
 
-    const importedArticle = await ArticleModel.findOneAndUpdate(
+    const result = await ArticleModel.findOneAndUpdate(
       identityFilter,
       updateOperation,
       {
@@ -151,10 +151,19 @@ class ArticleImportService {
         returnDocument: "after",
         runValidators: true,
         setDefaultsOnInsert: true,
+        includeResultMetadata: true,
       },
     );
+    const importedArticle = result.value;
+    if (!importedArticle) {
+      throw new Error("Failed to import article");
+    }
+    const isNew = Boolean(result.lastErrorObject?.upserted);
 
-    return importedArticle;
+    return {
+      article: importedArticle,
+      isNew
+    };
   }
 
   async importArticles(
@@ -170,10 +179,13 @@ class ArticleImportService {
       const imported = await this.importArticle(article, category, options);
       results.push(imported);
     }
+    const newArticles = results.filter((result) => result.isNew).map((result) => result.article);
 
     return {
       importedCount: results.length,
-      articles: results,
+      newlyCreatedCount: newArticles.length,
+      newArticles,
+      articles: results.map((result) => result.article),
     };
   }
 }
