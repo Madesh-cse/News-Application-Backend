@@ -66,10 +66,7 @@ class NewsSchedularService {
 
           totalProcessed += result.importedCount;
           successfulCategories++;
-
-          console.log(
-            `[News Scheduler] ${category}: ${result.importedCount} articles processed`
-          );
+          console.log(`[News Scheduler] ${category}:`,`Processed: ${result.importedCount},`,`New: ${result.newlyCreatedCount}`);
         } catch (err: unknown) {
           failedCategories++;
 

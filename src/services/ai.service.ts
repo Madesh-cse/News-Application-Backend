@@ -8,10 +8,39 @@ interface ArticleAIInput {
   content: string;
 }
 
-// Supported explanation levels
+// Topic matching request types
+export interface TopicMatchArticleInput {
+  title: string;
+  description: string;
+  content: string;
+  category: string;
+}
+
+export interface TopicMatchCandidate {
+  topic_id: string;
+  topic: string;
+  keywords: string[];
+}
+
+export interface TopicMatchInput {
+  article: TopicMatchArticleInput;
+  topics: TopicMatchCandidate[];
+}
+
+// Topic matching response types
+export interface MatchedTopic {
+  topic_id: string;
+  topic: string;
+}
+
+export interface TopicMatchResponse {
+  matched_topics: MatchedTopic[];
+  relevance_score: number;
+  match_reason: string;
+}
+
 type ExplanationLevel = "beginner" | "intermediate" | "expert";
 type Language = "en" | "ta";
-// News explanation request
 interface ExplainNewsInput extends ArticleAIInput {
   level: ExplanationLevel;
 }
@@ -75,5 +104,11 @@ export const processMultilingualNews = async (
     data
   );
 
+  return response.data;
+};
+
+// Match a news article against active user topics
+export const matchArticleToTopics = async (data: TopicMatchInput): Promise<TopicMatchResponse> => {
+  const response = await aiServiceClient.post<TopicMatchResponse>("/api/v1/ai/topic-match",data);
   return response.data;
 };

@@ -1,12 +1,11 @@
 import ArticleModel from "../models/article.model.js";
 import CategoryModel from "../models/category.model.js";
 import SourceModel from "../models/source.model.js";
-
 import type { NormalizedNewsArticle } from "../types/normalizedArticle.types.js";
-
 import { mapGNewsCategory } from "../utils/newsCategoryMapper.js";
 import type { GNewsCategory } from "../types/newsApi.types.js";
 import regionalNewsClassifierService from "./regionalNewsClassifier.service.js";
+import topicMatchingService from "./topicMatching.service.js";
 
 class ArticleImportService {
   private async findOrCreateSource(article: NormalizedNewsArticle) {
@@ -166,24 +165,45 @@ class ArticleImportService {
     };
   }
 
-  async importArticles(
-    articles: NormalizedNewsArticle[],
-    category: GNewsCategory,
-    options?: {
+  async importArticles(articles: NormalizedNewsArticle[],category: GNewsCategory, options?: {
       region?: "tamil-nadu" | "india" | "international";
     },
   ) {
     const results = [];
-
     for (const article of articles) {
       const imported = await this.importArticle(article, category, options);
       results.push(imported);
     }
     const newArticles = results.filter((result) => result.isNew).map((result) => result.article);
+    // personalized news match
+    let matchingProcessed = 0;
+    let matchingFailed = 0;
+    for(const article of newArticles){
+      try{
+        const matchingResult = await topicMatchingService.processNewArticle({
+          _id: article._id.toString(),
+          title: article.title,
+          description: article.description ?? "",
+          content: article.content ?? "",
+          category: article.category,
+        })
+        matchingProcessed++
+        console.log("[Topic Matching] Article processed:", {
+        articleId: article._id.toString(),
+        ...matchingResult,
+      });
+      }
+      catch(err:any){
+        matchingFailed++;
+        console.error(`[Topic Matching] Failed for article ${article._id}:`,err,);
+      }
+    }
 
     return {
       importedCount: results.length,
       newlyCreatedCount: newArticles.length,
+      matchingProcessed,
+      matchingFailed,
       newArticles,
       articles: results.map((result) => result.article),
     };
