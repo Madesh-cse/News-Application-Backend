@@ -6,6 +6,7 @@ import {validateBody,validateParams,validateQuery} from "../middlewares/validate
 import { authenticate } from "../middlewares/auth.middleware.js";
 import { authorize } from "../middlewares/authorize.middleware.js";
 import { optionalAuthenticate } from "../middlewares/optional-auth.middleware.js";
+import { getPersonalizedFeed,updatePersonalizedArticleStatus, } from "../controllers/personalizedArticle.controller.js";
 
 
 const router = Router();
@@ -20,6 +21,8 @@ router.get("/category/:categoryId",validateParams(categoryIdParamsSchema), getAr
 router.get("/slug/:slug", validateParams(articleSlugParamsSchema), optionalAuthenticate, getArticleBySlug);
 router.post("/:id/view",validateParams(articleIdParamsSchema),incrementArticleView);
 router.get("/regional/tamil-nadu",validateQuery(regionalNewsQuerySchema), getTamilNaduNews);
+router.get("/personalized", authenticate, getPersonalizedFeed);
+router.patch("/personalized/:matchId/status",authenticate,updatePersonalizedArticleStatus);
 router.get("/:id", validateParams(articleIdParamsSchema), getArticleById);
 
 // Create and update, delete routes
